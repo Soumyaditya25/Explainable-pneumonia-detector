@@ -1,0 +1,45 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# --- Data (never commit datasets or model weights) ---
+data/raw/
+data/processed/
+data/checkpoints/
+data/external/
+*.pt
+*.pth
+*.ckpt
+
+# --- Node / Next.js ---
+node_modules/
+.next/
+out/
+next-env.d.ts
+
+# --- Env & secrets ---
+.env
+.env.local
+.env.*.local
+*.token
+kaggle.json
+
+# --- Notebooks ---
+.ipynb_checkpoints/
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# --- Docker / deploy artifacts ---
+*.log
+
+app/test-results/

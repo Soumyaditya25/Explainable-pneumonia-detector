@@ -1,0 +1,22 @@
+# Lint config — pinned so local runs and CI agree (CI: .github/workflows/ci.yml).
+# Lives in ruff.toml (bare sections; `[tool.ruff]` prefix is only for pyproject.toml).
+line-length = 100
+target-version = "py312"
+
+[lint]
+select = [
+    "E",   # pycodestyle errors
+    "F",   # pyflakes (unused imports/vars, undefined names)
+    "I",   # import sorting
+    "C4",  # comprehensions
+    "UP",  # pyupgrade
+    "B",   # bugbear (common footguns)
+]
+ignore = [
+    "B008",   # FastAPI Depends() in defaults is idiomatic
+    "E501",   # line length handled by formatter preference
+]
+
+[lint.per-file-ignores]
+# AST surgery on the notebook intentionally uses exec on extracted cells.
+"tests/test_notebook_selection.py" = ["S102"]

@@ -1,0 +1,26 @@
+# syntax=docker/dockerfile:1
+# FastAPI backend image — used by docker-compose (service `backend`).
+# CPU-only PyTorch (PRD targets < 2 s on CPU); checkpoints are COPYed in.
+FROM python:3.12-slim
+
+# cv2 (via grad-cam) needs libGL/libglib; torch needs libgomp
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 libglib2.0-0 libgomp1 curl \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /srv/app
+
+# CPU wheels first so requirements.txt sees torch satisfied (avoids the ~2.5 GB CUDA wheel)
+RUN pip install --no-cache-dir torch torchvision \
+    --index-url https://download.pytorch.org/whl/cpu
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY src/ src/
+COPY data/checkpoints/ data/checkpoints/
+
+ENV PYTHONUNBUFFERED=1
+
+EXPOSE 8000
+CMD ["uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000"]

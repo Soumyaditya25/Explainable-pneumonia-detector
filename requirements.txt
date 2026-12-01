@@ -1,0 +1,31 @@
+# Core deep learning (training happens on Kaggle GPU; locally we only need CPU inference)
+torch>=2.2
+torchvision>=0.17
+
+# TorchXRayVision gives us the pretrained DenseNet-121 chest X-ray model
+torchxrayvision>=1.3.0
+
+# Grad-CAM for heatmaps
+grad-cam>=1.5.0
+
+# FastAPI backend
+fastapi>=0.111
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9   # required by FastAPI for file uploads (UploadFile)
+pydantic>=2.7
+
+# PostGIS client (Phase 7 outbreak map)
+psycopg[binary]>=3.1
+
+# Imaging + metrics
+pillow>=10.0
+numpy>=1.26
+scikit-learn>=1.4         # stratified split, ROC-AUC, confusion matrix
+matplotlib>=3.8           # training plots / ROC curves
+
+# Testing
+pytest>=8.0
+httpx>=0.27               # required by fastapi.testclient
+
+# Linting (CI runs `ruff check src tests` — see ruff.toml)
+ruff>=0.6

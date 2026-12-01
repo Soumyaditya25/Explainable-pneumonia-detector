@@ -1,0 +1,65 @@
+# PRD section 9: continuous integration — lint + full pytest suite
+# (includes TEST-05 contract, TEST-07 PostGIS clustering, TEST-08 LLM filter).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend (lint + pytest)
+    runs-on: ubuntu-latest
+    services:
+      postgis:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: pneumonia
+          POSTGRES_PASSWORD: pneumonia
+          POSTGRES_DB: pneumonia
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pneumonia -d pneumonia"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://pneumonia:pneumonia@localhost:5432/pneumonia
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install CPU torch + requirements
+        run: |
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+
+      - name: Ruff lint
+        run: ruff check src tests
+      - name: Pytest (TEST-01..08; LLM tests skip without Ollama)
+        run: pytest -q
+
+  frontend:
+    name: Frontend (lint + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build

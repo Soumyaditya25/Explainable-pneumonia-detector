@@ -1,0 +1,26 @@
+# Build context hygiene: only requirements.txt, src/ and data/checkpoints/
+# are needed by Dockerfile.backend; app/ by Dockerfile.frontend.
+.git
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+node_modules
+app/node_modules
+app/.next
+app/out
+data/raw
+data/processed
+data/external
+data/checkpoints/gradcam_review
+data/checkpoints/variant_diagnostic
+*.log
+.env*
+**/.env*
+*.token
+kaggle.json
+.DS_Store
+notebooks
+tests
+GRADCAM_REVIEW_FINDINGS.md
