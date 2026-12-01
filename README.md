@@ -1,4 +1,14 @@
-# Explainable Pneumonia Detector (OJT)
+---
+title: Explainable Pneumonia Detector
+emoji: 🫁
+colorFrom: green
+colorTo: blue
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
+# Explainable Pneumonia Detector
 
 Chest X-ray pneumonia classifier with Grad-CAM explanations:
 ResNet-18 baseline vs fine-tuned DenseNet-121 (TorchXRayVision),
