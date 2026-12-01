@@ -60,8 +60,8 @@ export interface FeatureCollection<F> {
 /** "" (empty) = same-origin relative paths, proxied by next.config rewrites. */
 export const API_URL = (() => {
   const mode = process.env.NEXT_PUBLIC_API_MODE;
-  // "proxy" (HF Space): same-origin relative paths, forwarded by the
-  // Next rewrites in next.config.ts to the in-container backend.
+  // "proxy": same-origin relative paths, forwarded by Next rewrites to the
+  // backend. This is required when the frontend is reached through a tunnel.
   if (mode === "proxy") return "";
   return process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 })();

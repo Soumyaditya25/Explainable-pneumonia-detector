@@ -5,11 +5,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   /**
-   * Same-origin API proxy. Used when the app runs behind a single exposed
-   * port (HF Space): NEXT_PUBLIC_API_MODE=proxy makes the client call
-   * relative paths (/explain, ...), which these rewrites forward to the
-   * in-container backend. Local dev / docker-compose use the absolute
-   * NEXT_PUBLIC_API_URL instead, so these rewrites never trigger there.
+   * Same-origin API proxy for a local public tunnel and single-container
+   * deployments. The browser calls relative API paths; rewrites forward them
+   * to FastAPI, keeping backend access on the host instead of the visitor's
+   * own machine.
    */
   async rewrites() {
     const api = process.env.API_PROXY_TARGET ?? "http://localhost:8000";

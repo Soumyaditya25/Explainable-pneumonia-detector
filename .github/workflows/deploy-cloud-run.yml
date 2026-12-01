@@ -1,16 +1,6 @@
 name: Deploy to Google Cloud Run
 
 on:
-  push:
-    branches: [main, master]
-    paths:
-      - "Dockerfile"
-      - "requirements.txt"
-      - "entrypoint.sh"
-      - "src/**"
-      - "app/**"
-      - "data/checkpoints/densenet/**"
-      - ".github/workflows/deploy-cloud-run.yml"
   workflow_dispatch:
 
 concurrency:

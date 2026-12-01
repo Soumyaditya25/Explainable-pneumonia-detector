@@ -11,8 +11,7 @@ export default defineConfig({
   timeout: 30_000,
   reporter: [["list"]],
   use: {
-    // E2E_BASE_URL lets the same suite target any stack, e.g. the HF Space
-    // single container: E2E_BASE_URL=http://localhost:7860 npx playwright test
+    // E2E_BASE_URL lets the same suite target local or public tunnel URLs.
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
     channel: "chrome",
     headless: true,

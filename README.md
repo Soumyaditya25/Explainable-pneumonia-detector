@@ -92,8 +92,9 @@ hides the overlay at 0%, checks the < 2 s budget, and saves a screenshot to
 
 ## Deployment
 
-The existing single-container Dockerfile is deployed to Cloud Run by
-[`deploy-cloud-run.yml`](.github/workflows/deploy-cloud-run.yml). See
+The existing single-container Dockerfile can be deployed to Cloud Run by
+manually dispatching [`deploy-cloud-run.yml`](.github/workflows/deploy-cloud-run.yml).
+Automatic deployment on code pushes is currently paused. See
 [`DEPLOYMENT.md`](DEPLOYMENT.md) for one-time GCP setup, secure GitHub OIDC
 authentication, cost controls, and required repository variables. The map is
 seeded with synthetic demo records; do not treat them as real surveillance

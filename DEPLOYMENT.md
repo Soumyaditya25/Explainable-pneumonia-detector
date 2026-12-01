@@ -5,10 +5,10 @@ Next.js on port 7860 proxies to FastAPI, which serves the DenseNet model and
 Grad-CAM, and the same container starts PostGIS. Ollama is optional; the report
 endpoint falls back to a deterministic grounded template.
 
-The GitHub Actions workflow at `.github/workflows/deploy-cloud-run.yml` builds
-and pushes on `master` or `main` when application or container files change,
-deploys the image, then checks `/health`, clinics, outbreak clusters, image
-upload, prediction, PNG heatmap, and report. It also deletes the temporary
+The GitHub Actions workflow at `.github/workflows/deploy-cloud-run.yml` can be
+manually dispatched to build and deploy, then check `/health`, clinics,
+outbreak clusters, image upload, prediction, PNG heatmap, and report. Automatic
+push deployment is paused. The workflow also deletes the temporary
 Artifact Registry image after deployment. Cloud Run retains its serving copy
 while the revision is active ([container image deployment docs](https://docs.cloud.google.com/run/docs/deploying)).
 
@@ -98,7 +98,7 @@ No GitHub secret is required. Authentication uses GitHub's short-lived OIDC
 identity and Google Workload Identity Federation, rather than a stored JSON
 key ([Google auth action guidance](https://github.com/google-github-actions/auth)).
 After setting the variables, run **Actions → Deploy to Google Cloud Run → Run
-workflow** on `master`, or push an application change. The workflow summary
+workflow** on `master`. The workflow summary
 shows the public URL only after its live flow checks pass.
 
 ## Resource and cost settings
