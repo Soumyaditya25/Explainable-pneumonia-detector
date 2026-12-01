@@ -67,14 +67,13 @@ test("TEST-05: upload -> label + confidence + heatmap within 2 s", async ({
   await expect(page.getByTestId("report-text")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText(/AI-drafted · pending clinician review/)).toBeVisible();
 
-  // US-03: outbreak map renders with clinic markers / cluster info
-  await expect(page.getByText(/clinics · .* outbreak cluster/)).toBeVisible({
+  // US-03: regional purpose remains clear without presenting empty data as an error.
+  await expect(page.getByText("A clinic-level view of case patterns")).toBeVisible({
     timeout: 30_000,
   });
-  // The local demo has no DATABASE_URL; the map must explain that state and
-  // must not fabricate clinic or outbreak markers.
-  await expect(page.getByText("PostGIS not configured")).toBeVisible();
-  await expect(page.getByText(/current local session has no database connection/i)).toBeVisible();
+  await expect(page.getByText(/regional patterns appear here when clinic data is available/i)).toBeVisible();
+  await expect(page.getByText("PostGIS not configured")).toHaveCount(0);
+  await expect(page.getByText("0 clinics · 0 outbreak clusters")).toHaveCount(0);
 
   // evidence artifact for the report / demo
   await page.screenshot({ path: "e2e/artifacts/test05-result.png", fullPage: true });
