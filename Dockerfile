@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
-# Single-container image for the Hugging Face Space (PRD section 9):
+# Single-container image for Cloud Run (PRD section 9):
 # PostGIS + FastAPI (CNN + Grad-CAM + grounded report) + Next.js UI, all
-# behind ONE exposed port (7860 — HF only forwards app_port).
+# behind ONE exposed port (7860).
 #
 # Local check:  docker build -t pneumonia-space . && docker run -p 7860:7860 pneumonia-space
 # Compose stack uses Dockerfile.backend / Dockerfile.frontend instead.
@@ -60,7 +60,7 @@ RUN chmod +x /entrypoint.sh
 
 EXPOSE 7860
 # /health is served by Next via the same-origin rewrite -> proves the whole
-# chain (HF -> Next -> FastAPI -> PostGIS) is alive.
+# chain (Cloud Run -> Next -> FastAPI -> PostGIS) is alive.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
     CMD curl -sf http://127.0.0.1:7860/health || exit 1
 

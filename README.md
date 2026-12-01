@@ -1,13 +1,3 @@
----
-title: Explainable Pneumonia Detector
-emoji: 🫁
-colorFrom: green
-colorTo: blue
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 # Explainable Pneumonia Detector
 
 Chest X-ray pneumonia classifier with Grad-CAM explanations:
@@ -16,7 +6,7 @@ FastAPI backend, Next.js upload UI with heatmap overlay.
 
 > Status: Demo-ready implementation across Phases 0–8. Ollama is optional;
 > without it, `/report` returns a grounded deterministic template. PostGIS is
-> enabled in the single-container Hugging Face Space deployment.
+> enabled in the single-container Cloud Run deployment.
 > **Primary model:** `data/checkpoints/densenet/densenet121_primary.pt`
 > (epoch 8, selected on val AUC among epochs with recall ≥ 0.90):
 > accuracy 0.936, recall 0.995, ROC-AUC 0.985 — all PRD targets pass. The API
@@ -27,7 +17,7 @@ FastAPI backend, Next.js upload UI with heatmap overlay.
 ## Structure
 
 ```
-data/            datasets and model checkpoints (gitignored, never committed)
+data/            datasets (gitignored) and the versioned primary model checkpoint
   raw/           untouched Kaggle download
   processed/     cleaned + stratified train/val/test split
   checkpoints/   trained .pt weights and metrics JSON
@@ -45,7 +35,7 @@ brew install python@3.12
 python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-pytest                # 39 tests should pass
+pytest                # 67 passed locally; optional service tests may skip
 ```
 
 (Ubuntu: `python3 -m venv .venv` with system Python 3.12 instead.)
@@ -102,10 +92,13 @@ hides the overlay at 0%, checks the < 2 s budget, and saves a screenshot to
 
 ## Deployment
 
-The Docker image and Hugging Face Space metadata are in the repository. See
-[`hf-space/README.md`](hf-space/README.md) for the single-port deployment
-layout. The map is seeded with synthetic demo records; do not treat them as
-real surveillance data.
+The existing single-container Dockerfile is deployed to Cloud Run by
+[`deploy-cloud-run.yml`](.github/workflows/deploy-cloud-run.yml). See
+[`DEPLOYMENT.md`](DEPLOYMENT.md) for one-time GCP setup, secure GitHub OIDC
+authentication, cost controls, and required repository variables. The map is
+seeded with synthetic demo records; do not treat them as real surveillance
+data. Cloud Run's local PostGIS storage is ephemeral, so logged predictions do
+not survive instance scale-down.
 
 ## License / attribution
 

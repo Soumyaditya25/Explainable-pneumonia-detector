@@ -1,0 +1,189 @@
+name: Deploy to Google Cloud Run
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "Dockerfile"
+      - "requirements.txt"
+      - "entrypoint.sh"
+      - "src/**"
+      - "app/**"
+      - "data/checkpoints/densenet/**"
+      - ".github/workflows/deploy-cloud-run.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: cloud-run-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION }}
+      REPOSITORY: ${{ vars.GCP_ARTIFACT_REPOSITORY }}
+      SERVICE: ${{ vars.GCP_SERVICE_NAME }}
+      RUNTIME_SERVICE_ACCOUNT: ${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check deployment configuration
+        env:
+          WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+          DEPLOY_SERVICE_ACCOUNT: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+        run: |
+          for value in "$PROJECT_ID" "$REGION" "$REPOSITORY" "$SERVICE" \
+            "$RUNTIME_SERVICE_ACCOUNT" "$WIF_PROVIDER" "$DEPLOY_SERVICE_ACCOUNT"; do
+            if [ -z "$value" ]; then
+              echo "Configure the required GCP_* GitHub repository variables; see DEPLOYMENT.md." >&2
+              exit 1
+            fi
+          done
+
+      - name: Build container from the existing Dockerfile
+        env:
+          IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GCP_ARTIFACT_REPOSITORY }}/${{ vars.GCP_SERVICE_NAME }}:${{ github.sha }}
+        run: docker build --platform linux/amd64 --file Dockerfile --tag "$IMAGE" .
+
+      - id: auth-push
+        name: Authenticate for image upload (keyless OIDC)
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ env.PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Push container image
+        id: push
+        env:
+          IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GCP_ARTIFACT_REPOSITORY }}/${{ vars.GCP_SERVICE_NAME }}:${{ github.sha }}
+        run: |
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+          docker push "$IMAGE"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+      - id: auth-deploy
+        name: Refresh short-lived Google credentials
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ env.PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Deploy container
+        id: deploy
+        env:
+          IMAGE: ${{ steps.push.outputs.image }}
+        run: |
+          gcloud run deploy "$SERVICE" \
+            --project "$PROJECT_ID" \
+            --region "$REGION" \
+            --platform managed \
+            --image "$IMAGE" \
+            --port 7860 \
+            --cpu 2 \
+            --memory 4Gi \
+            --concurrency 1 \
+            --timeout 300s \
+            --cpu-throttling \
+            --min 0 \
+            --max 1 \
+            --service-account "$RUNTIME_SERVICE_ACCOUNT" \
+            --allow-unauthenticated \
+            --quiet
+          URL="$(gcloud run services describe "$SERVICE" --project "$PROJECT_ID" \
+            --region "$REGION" --format='value(status.url)')"
+          test -n "$URL"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+
+      - name: Verify health and full upload-to-report flow
+        env:
+          BASE_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          python - <<'PY'
+          import base64
+          import json
+          import os
+          import time
+          import urllib.error
+          import urllib.request
+
+          base = os.environ["BASE_URL"].rstrip("/")
+
+          def request(path, body=None):
+              data = None if body is None else json.dumps(body).encode()
+              req = urllib.request.Request(
+                  base + path, data=data,
+                  headers={"Content-Type": "application/json"} if data else {},
+              )
+              with urllib.request.urlopen(req, timeout=300) as response:
+                  return json.load(response)
+
+          health = None
+          for attempt in range(12):
+              try:
+                  health = request("/health")
+                  break
+              except Exception:
+                  if attempt == 11:
+                      raise
+                  time.sleep(10)
+          assert health["status"] == "ok", health
+          assert health["architecture"] == "densenet121_xrv", health
+          assert health["postgis"] is True, health
+
+          clinics = request("/clinics")
+          assert len(clinics["features"]) >= 4, clinics
+          clusters = request("/outbreak-map")
+          assert len(clusters["features"]) >= 2, clusters
+
+          with open("app/e2e/fixtures/sample_chest_xray.png", "rb") as image:
+              encoded = base64.b64encode(image.read()).decode("ascii")
+          explanation = request("/explain", {"image": encoded})
+          assert explanation["label"] in {"NORMAL", "PNEUMONIA"}, explanation
+          assert 0 <= explanation["confidence"] <= 1, explanation
+          heatmap = base64.b64decode(explanation["heatmap_png_base64"], validate=True)
+          assert heatmap.startswith(b"\x89PNG\r\n\x1a\n"), "invalid heatmap PNG"
+          assert explanation["lung_zone"]["label"], explanation
+
+          report = request("/report", {
+              "label": explanation["label"],
+              "confidence": explanation["confidence"],
+              "lung_zone": explanation["lung_zone"],
+          })
+          assert report["report"].strip(), report
+          print("Cloud Run verified: /health, PostGIS clinics/clusters, /explain heatmap, /report")
+          PY
+
+      # Cloud Run keeps an image copy while its revision is serving. Deleting
+      # the registry artifact avoids retaining this multi-GB image in paid
+      # Artifact Registry storage; the role is scoped to this repository.
+      - name: Remove temporary Artifact Registry image
+        if: always() && steps.push.outcome == 'success'
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ env.PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Delete temporary Artifact Registry image
+        if: always() && steps.push.outcome == 'success'
+        env:
+          IMAGE: ${{ steps.push.outputs.image }}
+        run: |
+          gcloud artifacts docker images delete "$IMAGE" --delete-tags --quiet
+
+      - name: Report deployed URL
+        if: success()
+        run: |
+          echo "### Cloud Run deployment verified" >> "$GITHUB_STEP_SUMMARY"
+          echo "URL: ${{ steps.deploy.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
