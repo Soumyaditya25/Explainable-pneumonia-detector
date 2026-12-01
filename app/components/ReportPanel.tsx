@@ -3,19 +3,10 @@
 import { useEffect, useState } from "react";
 import { fetchReport, type ExplainResult, type ReportResult } from "@/lib/api";
 
-/**
- * US-02: an LLM-generated report paragraph accompanies the heatmap,
- * clearly labeled as AI-drafted and pending clinician review.
- * Generated only from the CNN's structured fields (label, confidence,
- * lung zone) — never from raw pixels (PRD Feature 4 / TEST-08).
- */
 export default function ReportPanel({ result }: { result: ExplainResult }) {
   const [report, setReport] = useState<ReportResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-
-  // Reset the panel when a NEW prediction arrives (React's "adjust state
-  // during render" pattern — setState here must not live in an effect).
   const key = `${result.label}|${result.confidence}|${result.lung_zone.label}`;
   const [prevKey, setPrevKey] = useState(key);
   if (key !== prevKey) {
@@ -28,69 +19,39 @@ export default function ReportPanel({ result }: { result: ExplainResult }) {
   useEffect(() => {
     let cancelled = false;
     fetchReport(result)
-      .then((r) => {
-        if (!cancelled) setReport(r);
-      })
-      .catch((e) => {
-        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+      .then((r) => { if (!cancelled) setReport(r); })
+      .catch((e) => { if (!cancelled) setError(e instanceof Error ? e.message : String(e)); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
   return (
-    <div className="rounded-xl border border-slate-700 bg-slate-900 p-5">
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
-          Radiology report
-        </h2>
-        <span className="rounded-full bg-violet-500/20 px-2 py-0.5 text-[10px] font-medium text-violet-300">
-          {report?.model ? `LLM · ${report.model}` : "LLM"}
+    <section className="rounded-[26px] border border-[#dfe9e2] bg-white p-5 shadow-[0_18px_50px_-42px_rgba(24,59,41,0.38)] sm:p-6">
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.17em] text-[#87948c]">Structured summary</p>
+          <h3 className="mt-1 text-base font-semibold tracking-[-0.03em] text-[#234332]">Radiology report draft</h3>
+        </div>
+        <span className="rounded-full border border-[#e4e9e5] bg-[#f8faf8] px-2.5 py-1 text-[10px] font-medium text-[#687a6f]">
+          {report?.model ? `LLM · ${report.model}` : "Report service"}
         </span>
       </div>
 
-      {loading && (
-        <p className="animate-pulse text-sm text-slate-400">
-          Generating grounded report…
-        </p>
-      )}
-
-      {error && (
-        <p className="text-sm text-red-300" role="alert">
-          Report failed: {error}
-        </p>
-      )}
-
+      {loading && <div className="rounded-2xl bg-[#f6f9f6] p-4 text-sm text-[#708177]" role="status">Generating a grounded report from the model result…</div>}
+      {error && <p className="rounded-xl border border-[#f2d0c7] bg-[#fff7f4] px-3 py-2.5 text-sm text-[#9b4739]" role="alert">Report failed: {error}</p>}
       {report && (
         <>
-          <p className="text-sm leading-relaxed text-slate-200" data-testid="report-text">
-            {report.report}
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2 text-[10px]">
-            <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-amber-300">
-              AI-drafted · pending clinician review
-            </span>
-            <span className="rounded bg-slate-700/60 px-1.5 py-0.5 text-slate-300">
-              grounded in structured CNN fields only
-            </span>
-            {report.stub && (
-              <span className="rounded bg-slate-700/60 px-1.5 py-0.5 text-slate-300">
-                template fallback (LLM unavailable or filtered)
-              </span>
-            )}
-            {report.filtered && (
-              <span className="rounded bg-red-500/10 px-1.5 py-0.5 text-red-300">
-                TEST-08 filter rejected LLM draft
-              </span>
-            )}
+          <p className="text-sm leading-7 text-[#40584a]" data-testid="report-text">{report.report}</p>
+          <div className="mt-4 flex flex-wrap gap-2 text-[10px]">
+            <span className="rounded-full bg-[#fff6e9] px-2.5 py-1 font-semibold text-[#936c2c]">AI-drafted · pending clinician review</span>
+            <span className="rounded-full bg-[#f2f6f3] px-2.5 py-1 text-[#6e7e74]">Grounded in structured model fields</span>
+            {report.stub && <span className="rounded-full bg-[#f2f6f3] px-2.5 py-1 text-[#6e7e74]">Template fallback · LLM unavailable or filtered</span>}
+            {report.filtered && <span className="rounded-full bg-[#fff0ed] px-2.5 py-1 text-[#a65345]">Safety filter rejected LLM draft</span>}
           </div>
         </>
       )}
-    </div>
+      <p className="mt-4 border-t border-[#edf1ed] pt-3 text-[10px] leading-5 text-[#89968e]">This draft supports review and must be checked by a qualified clinician.</p>
+    </section>
   );
 }

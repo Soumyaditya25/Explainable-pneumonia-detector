@@ -61,7 +61,7 @@ test("TEST-05: upload -> label + confidence + heatmap within 2 s", async ({
   expect(elapsed, `UI round trip was ${elapsed} ms`).toBeLessThan(2000);
 
   // disclaimer rendered (safety requirement)
-  await expect(page.getByText(/not a medical diagnosis/i)).toBeVisible();
+  await expect(page.getByText(/not a medical diagnosis/i).first()).toBeVisible();
 
   // US-02: grounded LLM report panel renders (async — wait for it)
   await expect(page.getByTestId("report-text")).toBeVisible({ timeout: 60_000 });
@@ -71,6 +71,10 @@ test("TEST-05: upload -> label + confidence + heatmap within 2 s", async ({
   await expect(page.getByText(/clinics · .* outbreak cluster/)).toBeVisible({
     timeout: 30_000,
   });
+  // The local demo has no DATABASE_URL; the map must explain that state and
+  // must not fabricate clinic or outbreak markers.
+  await expect(page.getByText("PostGIS not configured")).toBeVisible();
+  await expect(page.getByText(/current local session has no database connection/i)).toBeVisible();
 
   // evidence artifact for the report / demo
   await page.screenshot({ path: "e2e/artifacts/test05-result.png", fullPage: true });

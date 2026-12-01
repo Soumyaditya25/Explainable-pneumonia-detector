@@ -1,1 +1,80 @@
 @import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  font-family: Arial, Helvetica, sans-serif;
+  background: #f5f8f5;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 92% 2%, rgba(211, 236, 218, 0.54), transparent 32rem),
+    radial-gradient(ellipse at 2% 42%, rgba(229, 241, 231, 0.35), transparent 26rem),
+    #f5f8f5;
+}
+
+button,
+a,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-canvas {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.28) 1px, transparent 1px);
+  background-size: 100% 42px;
+}
+
+.nav-link {
+  position: relative;
+  padding: 0.55rem 0;
+  transition: color 180ms ease;
+}
+
+.nav-link:hover,
+.nav-link-active {
+  color: #1e7049;
+}
+
+.nav-link-active::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: #3b9863;
+  content: "";
+}
+
+.hero-enter {
+  animation: enter 640ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.result-enter {
+  animation: enter 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.upload-panel {
+  animation: enter 720ms 80ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
